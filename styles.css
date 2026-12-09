@@ -1,0 +1,302 @@
+/* ============================================================================
+   Brewin Library — stylesheet
+   Obsidian's theme colours only, so it reads in light and dark. The shelves are planks drawn from
+   the theme's orange and border colours; the spines are the theme's eight named colours mixed into
+   the background, so their titles stay in the normal text colour. Phone-first: 44 px targets, 16 px
+   inputs (so iOS doesn't zoom), room for the floating nav bar. Obsidian paints every
+   `button:not(.clickable-icon)` and stretches mobile text inputs, so both are scoped with two classes.
+   ============================================================================ */
+
+.workspace-leaf-content .view-content.brewin-library {
+  padding: 12px 16px 32px;
+  overflow-y: auto;
+  container-type: inline-size;
+}
+.brewin-library-head, .brewin-library-tabs, .brewin-library-body { max-width: 1200px; margin-inline: auto; }
+
+.brewin-library {
+  --brewin-library-plank: color-mix(in srgb, var(--color-orange) 45%, var(--background-modifier-border));
+  --brewin-library-plank-edge: color-mix(in srgb, var(--color-orange) 30%, var(--background-primary));
+  --brewin-library-back: color-mix(in srgb, var(--color-orange) 6%, var(--background-secondary));
+  --brewin-library-row: 172px;
+}
+
+/* ── Header and tabs ───────────────────────────────────────────────────────── */
+.brewin-library-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.brewin-library-titles { flex: 1; min-width: 0; }
+.brewin-library-title { font-size: 1.4em; font-weight: 700; line-height: 1.2; }
+.brewin-library-sub, .brewin-library-muted { color: var(--text-muted); font-size: var(--font-ui-small); }
+.brewin-library .brewin-library-btn, .brewin-library-window .brewin-library-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex: 0 0 auto; }
+.brewin-library-btn-icon { display: inline-flex; }
+.brewin-library-btn-icon svg { width: 15px; height: 15px; }
+.brewin-library-icon-btn.is-disabled { opacity: 0.35; pointer-events: none; }
+
+.brewin-library-tabs {
+  display: flex; gap: 4px; padding: 3px; border-radius: 8px; margin-bottom: 12px;
+  background: var(--background-secondary); border: 1px solid var(--background-modifier-border);
+}
+.brewin-library .brewin-library-tab {
+  flex: 1; height: auto; padding: 6px 8px; border-radius: 6px; border: none; box-shadow: none;
+  background: transparent; color: var(--text-muted); font-weight: 600; cursor: pointer;
+}
+.brewin-library .brewin-library-tab:hover { color: var(--text-normal); }
+.brewin-library .brewin-library-tab.is-active { background: var(--background-primary); color: var(--text-normal); box-shadow: 0 0 0 1px var(--background-modifier-border); }
+
+/* ── Reading now ───────────────────────────────────────────────────────────── */
+.brewin-library-now { display: grid; gap: 8px; margin-bottom: 12px; }
+.brewin-library-now-card {
+  display: flex; align-items: center; gap: 12px; padding: 10px;
+  border: 1px solid var(--background-modifier-border); border-radius: 8px; background: var(--background-primary);
+}
+.brewin-library .brewin-library-now-cover, .brewin-library-block .brewin-library-now-cover { width: 52px; height: 78px; flex: 0 0 auto; cursor: pointer; font-size: 8px; }
+.brewin-library-now-info { flex: 1; min-width: 0; display: grid; gap: 3px; }
+.brewin-library-now-title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.brewin-library-now-author, .brewin-library-now-where { color: var(--text-muted); font-size: var(--font-ui-smaller); }
+
+/* ── Progress ──────────────────────────────────────────────────────────────── */
+.brewin-library-progress { display: flex; align-items: center; gap: 8px; }
+.brewin-library-progress-track { flex: 1; height: 6px; border-radius: 3px; background: var(--background-modifier-border); overflow: hidden; }
+.brewin-library-progress-fill { height: 100%; border-radius: 3px; background: var(--interactive-accent); }
+.brewin-library-progress-num { font-size: var(--font-ui-smaller); color: var(--text-muted); font-variant-numeric: tabular-nums; min-width: 3ch; text-align: right; }
+
+/* ── Controls ──────────────────────────────────────────────────────────────── */
+.brewin-library-toolbar { display: flex; gap: 8px; align-items: center; }
+.brewin-library .brewin-library-toolbar input[type="text"],
+.brewin-library-window .brewin-library-toolbar input[type="text"] { flex: 1 1 auto; width: auto; min-width: 0; }
+.brewin-library-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 10px 0 4px; }
+.brewin-library-seg { display: flex; gap: 4px; }
+.brewin-library-select-wrap { display: inline-flex; align-items: center; gap: 6px; font-size: var(--font-ui-small); color: var(--text-muted); }
+
+.brewin-library-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+.brewin-library .brewin-library-chip, .brewin-library-window .brewin-library-chip {
+  height: auto; padding: 3px 11px; border-radius: 14px; box-shadow: none; cursor: pointer;
+  border: 1px solid var(--background-modifier-border); background: var(--background-primary);
+  color: var(--text-muted); font-size: var(--font-ui-smaller);
+}
+.brewin-library .brewin-library-chip.is-on, .brewin-library-window .brewin-library-chip.is-on {
+  background: var(--interactive-accent); border-color: var(--interactive-accent); color: var(--text-on-accent);
+}
+.brewin-library-pills { display: flex; flex-wrap: wrap; gap: 4px; }
+.brewin-library-pill { padding: 1px 8px; border-radius: 10px; background: var(--background-secondary); border: 1px solid var(--background-modifier-border); font-size: var(--font-ui-smaller); color: var(--text-muted); }
+
+/* ── The shelves ───────────────────────────────────────────────────────────── */
+.brewin-library-shelf { margin: 12px 0 4px; }
+.brewin-library-shelf-head { display: flex; align-items: baseline; gap: 8px; cursor: pointer; padding: 4px 0; font-weight: 600; list-style: none; }
+.brewin-library-shelf-head::-webkit-details-marker { display: none; }
+.brewin-library-shelf-head::before { content: "▸"; color: var(--text-faint); font-size: 0.8em; transition: transform 120ms; }
+.brewin-library-shelf[open] > .brewin-library-shelf-head::before { transform: rotate(90deg); }
+.brewin-library-shelf-count { color: var(--text-faint); font-weight: 400; font-size: var(--font-ui-small); }
+.brewin-library-shelf-empty { padding: 14px 12px 22px; color: var(--text-muted); font-size: var(--font-ui-small); }
+
+/* A bookcase: each wrapped line of books stands on its own plank, drawn as a repeating background
+   one row tall, so the planks follow however many lines the books wrap into. */
+.brewin-library-wood {
+  display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0 2px;
+  padding: 0 12px;
+  border: 1px solid var(--background-modifier-border); border-radius: 8px;
+  background-color: var(--brewin-library-back);
+  background-image: linear-gradient(to top, var(--brewin-library-plank-edge) 0, var(--brewin-library-plank-edge) 3px, var(--brewin-library-plank) 3px, var(--brewin-library-plank) 12px, transparent 12px);
+  background-size: 100% var(--brewin-library-row);
+  background-position: 0 0;
+}
+.brewin-library-wood-covers { --brewin-library-row: 214px; gap: 0 12px; }
+
+/* A spine: its slot is the full row height, so every line of books is the same height. */
+.brewin-library-slot { height: var(--brewin-library-row); display: flex; align-items: flex-end; padding-bottom: 12px; box-sizing: border-box; }
+.brewin-library-spine {
+  --brewin-library-hue: var(--color-blue);
+  position: relative; box-sizing: border-box;
+  display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 4px;
+  max-height: 150px; padding: 9px 0 10px;
+  border-radius: 3px 3px 1px 1px;
+  background: color-mix(in srgb, var(--brewin-library-hue) 34%, var(--background-primary));
+  border: 1px solid color-mix(in srgb, var(--brewin-library-hue) 55%, var(--background-primary));
+  box-shadow: inset -3px 0 0 color-mix(in srgb, var(--brewin-library-hue) 18%, transparent);
+  color: var(--text-normal); cursor: pointer; overflow: hidden;
+  transition: transform 120ms ease;
+}
+.brewin-library-spine:hover, .brewin-library-spine:focus-visible { transform: translateY(-6px); }
+.brewin-library-spine:focus-visible { outline: 2px solid var(--interactive-accent); outline-offset: 1px; }
+.brewin-library-bands-1::before, .brewin-library-bands-2::before, .brewin-library-bands-2::after {
+  content: ""; position: absolute; left: 0; right: 0; height: 3px;
+  background: color-mix(in srgb, var(--brewin-library-hue) 70%, var(--background-primary));
+}
+.brewin-library-bands-1::before, .brewin-library-bands-2::before { top: 4px; }
+.brewin-library-bands-2::after { bottom: 4px; }
+.brewin-library-spine-title {
+  writing-mode: vertical-rl; transform: rotate(180deg);
+  font-size: 11px; font-weight: 600; line-height: 1.15;
+  overflow: hidden; overflow-wrap: anywhere; max-height: 100%; max-width: calc(100% - 6px); flex: 1 1 auto; min-height: 0;
+}
+.brewin-library-spine-author { font-size: 8px; color: var(--text-muted); max-width: 100%; overflow: hidden; text-overflow: clip; white-space: nowrap; text-transform: uppercase; letter-spacing: 0.02em; padding: 0 2px; }
+/* How far through, as a bookmark ribbon up the spine's edge. */
+.brewin-library-spine-mark { position: absolute; left: 0; bottom: 0; width: 3px; background: var(--interactive-accent); }
+.brewin-library-spine-flag { position: absolute; top: 2px; right: 2px; font-size: 9px; color: var(--text-muted); }
+
+.brewin-library-hue-0 { --brewin-library-hue: var(--color-red); }
+.brewin-library-hue-1 { --brewin-library-hue: var(--color-orange); }
+.brewin-library-hue-2 { --brewin-library-hue: var(--color-yellow); }
+.brewin-library-hue-3 { --brewin-library-hue: var(--color-green); }
+.brewin-library-hue-4 { --brewin-library-hue: var(--color-cyan); }
+.brewin-library-hue-5 { --brewin-library-hue: var(--color-blue); }
+.brewin-library-hue-6 { --brewin-library-hue: var(--color-purple); }
+.brewin-library-hue-7 { --brewin-library-hue: var(--color-pink); }
+
+/* Face-out: covers standing on the plank. */
+.brewin-library-face { width: 112px; height: var(--brewin-library-row); display: flex; flex-direction: column; justify-content: flex-end; gap: 3px; padding-bottom: 14px; box-sizing: border-box; }
+.brewin-library-face .brewin-library-cover { width: 100%; height: 158px; flex: 0 0 auto; cursor: pointer; transition: transform 120ms ease; }
+.brewin-library-face .brewin-library-cover:hover, .brewin-library-face .brewin-library-cover:focus-visible { transform: translateY(-4px); }
+.brewin-library-face .brewin-library-cover:focus-visible { outline: 2px solid var(--interactive-accent); outline-offset: 2px; }
+.brewin-library-face-stars, .brewin-library-face-lent { font-size: 10px; line-height: 1.1; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.brewin-library-face .brewin-library-progress-track { height: 4px; }
+
+/* A cover, or its printed stand-in. */
+.brewin-library-cover {
+  --brewin-library-hue: var(--color-blue);
+  position: relative; box-sizing: border-box; border-radius: 2px 4px 4px 2px; overflow: hidden;
+  background: var(--background-secondary); border: 1px solid var(--background-modifier-border);
+  display: flex; align-items: flex-end;
+}
+.brewin-library-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.brewin-library-cover-blank {
+  flex-direction: column; align-items: stretch; justify-content: center; gap: 6px; padding: 8%; text-align: center;
+  background: color-mix(in srgb, var(--brewin-library-hue) 30%, var(--background-primary));
+  border-color: color-mix(in srgb, var(--brewin-library-hue) 50%, var(--background-primary));
+}
+.brewin-library-cover-title { font-weight: 700; font-size: 0.82em; line-height: 1.15; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; }
+.brewin-library-cover-author { font-size: 0.68em; color: var(--text-muted); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+
+.brewin-library-empty { padding: 24px 8px; text-align: center; color: var(--text-muted); display: grid; gap: 4px; }
+
+/* ── Stats ─────────────────────────────────────────────────────────────────── */
+.brewin-library-year-nav { display: flex; align-items: center; justify-content: center; gap: 12px; margin-bottom: 10px; }
+.brewin-library-year { font-size: 1.2em; font-weight: 700; font-variant-numeric: tabular-nums; }
+.brewin-library-card { border: 1px solid var(--background-modifier-border); border-radius: 8px; padding: 12px; margin-bottom: 10px; background: var(--background-primary); display: grid; gap: 8px; }
+.brewin-library-card-head { font-weight: 600; }
+.brewin-library-card > * { min-width: 0; }
+.brewin-library-goal-big { line-height: 1; }
+.brewin-library-goal-num { font-size: 2.4em; font-weight: 700; font-variant-numeric: tabular-nums; }
+.brewin-library-goal-of { color: var(--text-muted); }
+.brewin-library-goal-set { display: flex; align-items: center; gap: 8px; color: var(--text-muted); font-size: var(--font-ui-small); }
+.brewin-library .brewin-library-goal-set input[type="text"] { width: 7ch; }
+
+.brewin-library-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; margin-bottom: 10px; }
+.brewin-library-card .brewin-library-tiles { margin-bottom: 0; }
+.brewin-library-tile { border: 1px solid var(--background-modifier-border); border-radius: 8px; padding: 8px 10px; background: var(--background-primary); }
+.brewin-library-tile-num { font-size: 1.3em; font-weight: 700; font-variant-numeric: tabular-nums; }
+.brewin-library-tile-label { color: var(--text-muted); font-size: var(--font-ui-smaller); }
+
+/* One series of columns: thin bars, rounded at the data end, a 2px gap between them. */
+.brewin-library-chart { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 2px; height: 132px; align-items: stretch; }
+.brewin-library-col { display: flex; flex-direction: column; min-width: 0; }
+.brewin-library-col-plot { flex: 1; padding-top: 16px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; border-bottom: 1px solid var(--background-modifier-border); }
+.brewin-library-col-bar { position: relative; width: min(70%, 22px); border-radius: 4px 4px 0 0; background: var(--interactive-accent); }
+.brewin-library-col:hover .brewin-library-col-bar { background: var(--interactive-accent-hover); }
+.brewin-library-col-value { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); padding-bottom: 2px; font-size: var(--font-ui-smaller); color: var(--text-normal); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.brewin-library-col-label { text-align: center; font-size: var(--font-ui-smaller); color: var(--text-faint); padding-top: 3px; }
+.brewin-library-as-table summary { cursor: pointer; color: var(--text-muted); font-size: var(--font-ui-smaller); }
+.brewin-library-as-table table { font-size: var(--font-ui-small); margin-top: 4px; }
+.brewin-library-as-table td { padding: 1px 12px 1px 0; }
+
+.brewin-library-hbar { display: grid; grid-template-columns: minmax(0, 9em) minmax(0, 1fr) 3ch; align-items: center; gap: 8px; font-size: var(--font-ui-small); }
+.brewin-library-hbar-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.brewin-library-hbar-track { height: 8px; }
+.brewin-library-hbar-fill { height: 100%; border-radius: 0 4px 4px 0; background: var(--interactive-accent); min-width: 2px; }
+.brewin-library-hbar-num { text-align: right; font-variant-numeric: tabular-nums; color: var(--text-muted); }
+
+/* ── Rows (lists in the stats and the windows) ─────────────────────────────── */
+.brewin-library-row { display: flex; align-items: center; gap: 10px; padding: 6px 4px; border-radius: 6px; cursor: pointer; }
+.brewin-library-row:hover { background: var(--background-modifier-hover); }
+.brewin-library-row:focus-visible { outline: 2px solid var(--interactive-accent); }
+.brewin-library-row-main { flex: 1; min-width: 0; }
+.brewin-library-row-title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.brewin-library-row-stars { color: var(--text-muted); white-space: nowrap; }
+.brewin-library-row-cover, .brewin-library-window .brewin-library-row-cover { width: 34px; height: 50px; flex: 0 0 auto; font-size: 6px; }
+.brewin-library-results { display: grid; gap: 2px; margin: 8px 0; max-height: 55vh; overflow-y: auto; }
+.brewin-library-is-best { background: var(--background-secondary); }
+.brewin-library-check-row { cursor: pointer; }
+
+/* ── Windows ───────────────────────────────────────────────────────────────── */
+.brewin-library-window .modal-content { display: grid; gap: 10px; }
+.brewin-library-book-window { animation: brewin-library-pull 160ms ease-out; }
+@keyframes brewin-library-pull { from { transform: translateY(12px) scale(0.98); opacity: 0.4; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .brewin-library-book-window { animation: none; }
+  .brewin-library-spine, .brewin-library-face .brewin-library-cover { transition: none; }
+}
+.brewin-library-book-top { display: flex; gap: 14px; align-items: flex-start; }
+.brewin-library-window .brewin-library-book-cover { width: 96px; height: 144px; flex: 0 0 auto; font-size: 11px; }
+.brewin-library-book-info { flex: 1; min-width: 0; display: grid; gap: 6px; }
+.brewin-library-book-author { font-weight: 600; }
+.brewin-library-section { display: grid; gap: 6px; padding-top: 8px; border-top: 1px solid var(--background-modifier-border); }
+.brewin-library-section-head { font-weight: 600; }
+.brewin-library-window .brewin-library-wide-btn { width: 100%; }
+.brewin-library-log-row, .brewin-library-lent-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.brewin-library-window .brewin-library-log-row input[type="text"] { width: 7ch; text-align: center; }
+.brewin-library-window .brewin-library-lent-row input[type="text"] { flex: 1 1 10em; width: auto; }
+.brewin-library-stars { display: flex; gap: 2px; }
+.brewin-library-window .brewin-library-star {
+  height: auto; padding: 2px 4px; border: none; box-shadow: none; background: transparent;
+  font-size: 1.5em; line-height: 1; color: var(--text-faint); cursor: pointer;
+}
+.brewin-library-window .brewin-library-star.is-full, .brewin-library-window .brewin-library-star.is-half { color: var(--color-yellow); }
+.brewin-library-window .brewin-library-textarea { width: 100%; resize: vertical; background: var(--background-primary); border: 1px solid var(--background-modifier-border); }
+.brewin-library-details > summary { cursor: pointer; color: var(--text-muted); padding: 6px 0; }
+.brewin-library-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; }
+.brewin-library-field { display: grid; gap: 3px; min-width: 0; }
+.brewin-library-field-label { font-size: var(--font-ui-smaller); color: var(--text-muted); }
+.brewin-library-window .brewin-library-field input { width: 100%; }
+.brewin-library-own { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; }
+.brewin-library-own.is-hidden { display: none; }
+.brewin-library-foot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding-top: 4px; }
+.brewin-library-book-dates { font-size: var(--font-ui-smaller); }
+
+/* ── The code block in a note ──────────────────────────────────────────────── */
+.brewin-library-block { display: grid; gap: 8px; padding: 10px; border: 1px solid var(--background-modifier-border); border-radius: 8px; }
+.brewin-library-block-head { display: flex; align-items: center; gap: 10px; }
+.brewin-library-block-facts { flex: 1; min-width: 0; }
+
+/* ── Wide panes ────────────────────────────────────────────────────────────── */
+@container (min-width: 760px) {
+  .brewin-library-now { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* ── Phones ────────────────────────────────────────────────────────────────── */
+body.is-phone .workspace-leaf-content .view-content.brewin-library { padding-left: 12px; padding-right: 12px; }
+body.is-phone .brewin-library .brewin-library-chip,
+body.is-phone .brewin-library-window .brewin-library-chip,
+body.is-phone .brewin-library .brewin-library-tab { min-height: 44px; padding: 0 14px; font-size: var(--font-ui-small); }
+body.is-phone .brewin-library .brewin-library-btn,
+body.is-phone .brewin-library-window .brewin-library-btn,
+body.is-phone .brewin-library .brewin-library-icon-btn,
+body.is-phone .brewin-library-block .brewin-library-btn { min-height: 44px; min-width: 44px; }
+body.is-phone .brewin-library-window .brewin-library-star { min-width: 44px; min-height: 44px; }
+body.is-phone .brewin-library input[type="text"],
+body.is-phone .brewin-library-window input[type="text"],
+body.is-phone .brewin-library-window input[type="date"],
+body.is-phone .brewin-library-window textarea,
+body.is-phone .brewin-library select { font-size: 16px; }
+body.is-phone .brewin-library input[type="text"],
+body.is-phone .brewin-library-window input[type="text"],
+body.is-phone .brewin-library-window input[type="date"],
+body.is-phone .brewin-library select { height: 44px; }
+body.is-phone .brewin-library-row,
+body.is-phone .brewin-library-shelf-head { min-height: 44px; }
+body.is-phone .brewin-library-form, body.is-phone .brewin-library-own { grid-template-columns: minmax(0, 1fr); }
+body.is-phone .brewin-library-add-btn > span:not(.brewin-library-btn-icon) { display: none; }
+body.is-phone .brewin-library-face { width: 96px; }
+body.is-phone .brewin-library-face .brewin-library-cover { height: 140px; }
+body.is-phone .brewin-library-wood-covers { --brewin-library-row: 196px; gap: 0 8px; }
+
+/* Room for the floating navigation bar on phones: it floats over the bottom of the view, and
+   Obsidian only makes room for it in notes and Bases. */
+body.is-phone { --brewin-library-navbar-room: 0px; }
+body.is-phone.auto-full-screen {
+  --brewin-library-navbar-room: max(0px, calc(var(--navbar-height, 0px) - var(--keyboard-height, 0px)));
+}
+body.is-phone.is-floating-nav {
+  --brewin-library-navbar-room: max(0px, calc(var(--navbar-bottom-offset, 0px) + var(--navbar-height, 0px) - var(--keyboard-height, 0px)));
+}
+body.is-phone .workspace-leaf-content .view-content.brewin-library {
+  padding-bottom: calc(var(--brewin-library-navbar-room) + max(32px, var(--safe-area-inset-bottom, 0px)));
+}

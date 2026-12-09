@@ -1,0 +1,9 @@
+{
+  "id": "brewin-library",
+  "name": "Brewin Library",
+  "version": "1.0.0",
+  "minAppVersion": "1.13.0",
+  "description": "Track the books you read on a bookshelf: spines or covers, progress, ratings, a yearly goal and lending. Each book is a plain note, with the same properties Brewin Inventory uses.",
+  "author": "lepusalbus",
+  "isDesktopOnly": false
+}
