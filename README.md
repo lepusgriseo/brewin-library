@@ -1,72 +1,111 @@
 # Brewin Library
 
-Track the books you read in Obsidian, on a bookshelf. Each book is a plain note, so it stays readable and editable by hand, in Bases and in Dataview.
+Track the books you read in Obsidian, on a bookshelf. Each book is a plain note, so you can read and
+edit it by hand, in Bases and in Dataview.
+
+---
 
 ## At a glance
 
-- **A bookshelf.** Books stand as spines (thicker for more pages, a steady colour from the title) or face-out as covers, on wooden shelves. Shelves by status, place, genre, author or the year you read them; order by author, title, most recent or rating. Tap a book to pull it off the shelf.
-- **What you're reading, first.** The books on the go sit at the top with their progress and a **Log** button: the page you're on (or a percent), +10/+25/+50, Finished it.
-- **The reading path.** Your own statuses (rename them, add more), each with a meaning: want to get, waiting to be read, reading now, finished, stopped reading. Finishing a book records the date, one more read and the year.
-- **What you thought.** Half-star ratings and a few lines.
-- **Stats.** A yearly goal with how it's going, books finished per month, pages logged per month, genres, authors, average rating, days to finish, and the whole library in numbers.
-- **Lending.** Lend to someone, see who has what and for how long, Got it back.
-- **Look-up.** Add a book by title, author or ISBN from Open Library; fill in missing page counts, ISBNs, years and covers, one at a time or the clear matches by themselves. Covers can be saved into the vault so they show offline.
-- **E-reader.** On a computer, bring in what KOReader knows (started, how far, finished, rating, the days you read) from an export file.
-- **Brewin Inventory.** Books use Inventory's property names, and paper books you own can carry Inventory's tag so they show among your things.
-- **Brewin Habits.** Logging reading can tick a habit (Reading) for the day.
+- [**A bookshelf**](#the-bookshelf): spines or covers on wooden shelves, grouped how you like.
+- [**What you're reading**](#logging-your-reading), first, with a **Log** button.
+- [**Your own statuses**](#statuses), from *want to get* to *finished*.
+- **Ratings and reviews:** half stars and a few lines.
+- [**Stats**](#stats): a yearly goal, books and pages by month, genres and authors.
+- **Lending:** who has what, and for how long.
+- [**Look-up**](#look-up): add a book by title, author or ISBN from Open Library.
+- [**E-reader**](#e-reader): bring in what KOReader knows.
+- [**Brewin Inventory and Brewin Habits**](#brewin-inventory-and-brewin-habits): paper books among your
+  things, and reading that ticks a habit.
 - **Undo** for every change the plugin makes.
 
-<details>
-<summary><strong>A book's properties</strong></summary>
+## Installing
 
-The plugin reads the notes in the books folder (subfolders too). A note there is a book if it has the book tag (`#Book` by default, or a sub-tag such as `#Book/Signed`), or an `author` and a `status`. The folder's own note (`Books/Books.md`) and anything named *Template* are never books.
+Install it from this repository with [BRAT](https://github.com/TfTHacker/obsidian42-brat). Or copy
+`main.js`, `manifest.json` and `styles.css` from the latest release into
+`<vault>/.obsidian/plugins/brewin-library/`, then enable **Brewin Library** under *Settings → Community
+plugins*.
 
-| Property | What it holds |
-| --- | --- |
-| `author` | One or more names, plain or as `[[links]]` |
-| `title` | Optional; otherwise taken from the note's name (`Moby Dick - Herman Melville` → *Moby Dick*) |
-| `status` | One of your statuses (settings) |
-| `cover` | A web address or an `[[image]]` in the vault |
-| `genre` | A list |
-| `physical`, `digital` | `true` / `false`: a paper copy, an e-book |
-| `pages`, `isbn`, `published` | From the book itself or Open Library |
-| `page`, `progress` | The page you're on; percent through when the page count isn't known |
-| `log` | Days read: `2026-12-09: 120` (a page) or `2026-12-09: "45%"` |
-| `started`, `finished` | Dates |
-| `read`, `years read` | How many times it's been read, and in which years |
-| `rating`, `review` | 0.5–5 stars; a few lines |
-| `bought date`, `bought price`, `place` | As in Brewin Inventory: `place` is a path (`Lounge/Bookcase/Top`) or `[[Another item]]` it's inside |
-| `lent to`, `lent date` | As in Brewin Inventory |
+## Getting started
 
-New book notes are named `Title - Author` and get only the properties above that have a value, plus the empty ones every book has (`bought date`, `started`, `finished`, …). Empty properties are never added to an existing note.
+1. Open it from the library icon in the ribbon.
+2. If you already keep book notes, point *Settings → Where the books are* at their folder.
+3. Run **Add a book** and search for one by title.
+4. Press **Log** when you've read some of it.
 
-</details>
+---
 
-<details>
-<summary><strong>Statuses</strong></summary>
+## Features in more detail
 
-The defaults are Reading, To Read, To Purchase, Read and Abandoned. Rename them to your own words in **Settings → Statuses**, add more, and say what each one means. The meaning decides what happens: logging a page moves a book to the first *reading now* status, finishing it to the first *finished* one, and Got it moves a *want to get* book to *waiting to be read* with today as its bought date. A status in a note that isn't in the list reads as *waiting to be read*.
+Each section says what the feature is for. Open **More** for the details.
 
-</details>
+### The bookshelf
 
-<details>
-<summary><strong>With Brewin Inventory</strong></summary>
+Books stand as spines or face-out as covers. Tap one to pull it off the shelf.
 
-Both plugins use the same names for the same things (`bought date`, `bought price`, `place`, `lent to`, `lent date`), so either can edit them. To see your paper books in Inventory:
+<details><summary>More</summary>
 
-1. In Brewin Library, **Settings → Brewin Inventory**, set the tag prefix to Inventory's (usually `Inventory`) and press **Tag books**. Every paper book you own gets `#Inventory/Books` (the category is a setting); wished-for, sold and e-books don't. The tag follows each book from then on.
-2. In Brewin Inventory, **Settings → Where the items are → Also read these folders**, add the books folder. There, only notes with Inventory's tag count.
-
-A book's card in Inventory then has a **Library** button. Neither plugin needs the other.
+- Spines are thicker for more pages, and each title keeps its own colour.
+- Shelves by status, place, genre, author or the year you read them.
+- Order by author, title, most recent or rating.
 
 </details>
 
-<details>
-<summary><strong>E-reader (KOReader)</strong></summary>
+### Logging your reading
 
-Desktop only, because the file lives outside the vault. **Update from e-reader** reads a JSON file and shows what it would change, book by book, before writing anything. Books are matched by title, and by an author in common when both say. Reading more than 60 days old fills in the days read but doesn't move a book onto the Reading shelf. Books on the reader that aren't in the Library can be added as e-books.
+The books on the go sit at the top. **Log** takes the page you're on or a percent, with +10, +25 and
++50 buttons and *Finished it*.
 
-The file's shape (the `kosync` script writes it; any tool can):
+<details><summary>More</summary>
+
+Finishing a book records the date and the year, and adds one to its times read.
+
+</details>
+
+### Statuses
+
+Reading, To Read, To Purchase, Read and Abandoned to start with. Rename them or add your own.
+
+<details><summary>More</summary>
+
+Each status has a meaning, and the meaning decides what happens:
+
+- Logging a page moves a book to the first *reading now* status.
+- Finishing it moves it to the first *finished* one.
+- *Got it* moves a *want to get* book to *waiting to be read*, with today as its bought date.
+- A status that isn't in your list reads as *waiting to be read*.
+
+</details>
+
+### Stats
+
+A yearly goal and how it's going, books finished and pages logged per month, genres, authors, average
+rating and days to finish.
+
+### Look-up
+
+Find a book on Open Library, or fill in the page counts, ISBNs, years and covers your books lack.
+
+<details><summary>More</summary>
+
+- *Fill in missing book details* goes one at a time, or does the clear matches by itself.
+- Covers can be saved into the vault, so they show offline.
+
+</details>
+
+### E-reader
+
+On a computer, **Update from e-reader** reads an export of your KOReader history and shows what it
+would change, book by book, before writing anything.
+
+<details><summary>More</summary>
+
+- Books are matched by title, and by an author in common when both name one.
+- Reading more than 60 days old fills in the days read, but doesn't move a book to Reading.
+- Books that aren't in the Library can be added as e-books.
+- The file's path is kept on each device, not in the synced settings.
+
+The export is a JSON file that any script can write:
 
 ```json
 {
@@ -90,43 +129,113 @@ The file's shape (the `kosync` script writes it; any tool can):
 }
 ```
 
-`status` is `reading`, `complete` or `abandoned`; percentages are 0–100; `days` holds how far through at the end of each day read. The file's path is kept on each device, not in the synced settings.
+`status` is `reading`, `complete` or `abandoned`. Percentages are 0–100. `days` holds how far through
+you were at the end of each day.
 
 </details>
 
-<details>
-<summary><strong>In notes and reviews</strong></summary>
+### Brewin Inventory and Brewin Habits
 
-A `brewin-library` code block in any note shows what's being read (with Log), this year's count against the goal and a button into the Library.
+It works on its own, and does more alongside its sibling plugins.
+
+<details><summary>More</summary>
+
+**[Brewin Inventory](https://github.com/lepusgriseo/brewin-inventory)** (1.3.0 or later) can show the
+paper books you own among your things. Both plugins use the same property names, so either can edit
+them.
+
+1. In Brewin Library, *Settings → Brewin Inventory*: set the tag prefix to Inventory's (usually
+   `Inventory`) and press **Tag books**. Paper books you own get `#Inventory/Books`. Wished-for, sold
+   and e-books don't. The tag follows each book from then on.
+2. In Brewin Inventory, *Settings → Where the items are → Also read these folders*: add the books
+   folder.
+
+**[Brewin Habits](https://github.com/lepusgriseo/brewin-habits):** logging reading can tick a habit for
+the day.
+
+</details>
+
+---
+
+## Settings
+
+Where the books are · Statuses · Reading goal · Look-up and covers · Lending · E-reader · Brewin
+Inventory · Brewin Habits
+
+---
+
+## Reference
+
+### A book's properties
+
+A note in the books folder is a book if it has the book tag (`#Book` by default), or an `author` and a
+`status`.
+
+<details><summary>More</summary>
+
+| Property | Holds |
+| --- | --- |
+| `author` | one or more names, plain or as `[[links]]` |
+| `title` | optional; otherwise taken from the note's name |
+| `status` | one of your statuses |
+| `cover` | a web address or an `[[image]]` in the vault |
+| `genre` | a list |
+| `physical`, `digital` | `true` / `false`: a paper copy, an e-book |
+| `pages`, `isbn`, `published` | from the book or Open Library |
+| `page`, `progress` | the page you're on, or percent through when the page count isn't known |
+| `log` | days read: `2026-12-09: 120` (a page) or `2026-12-09: "45%"` |
+| `started`, `finished` | dates |
+| `read`, `years read` | times read, and in which years |
+| `rating`, `review` | 0.5–5 stars; a few lines |
+| `bought date`, `bought price`, `place` | `place` is a path (`Lounge/Bookcase/Top`) or `[[Another item]]` it's inside |
+| `lent to`, `lent date` | who has it, and since when |
+
+- Sub-tags such as `#Book/Signed` count. The folder's own note (`Books/Books.md`) and anything named
+  *Template* don't.
+- New notes are named `Title - Author`. Empty properties are never added to a note you already have.
+
+</details>
+
+### Commands
+
+Open the Library · Add a book · Log reading · Show this book on the shelf · Fill in missing book
+details · Update from e-reader (KOReader), on a computer · Undo the last change
+
+### For your own notes
+
+A `brewin-library` code block in any note shows what you're reading, with Log, and this year's count.
+
+<details><summary>More</summary>
 
 For scripts, `app.plugins.plugins["brewin-library"].api`:
 
-- `range(from, to)`: books finished and started in a range of days, pages logged, days read, what's being read now (for weekly and monthly reviews);
-- `year(year)`: the year's summary behind the Stats tab;
-- `reading()`, `books()`, `open(path)`, `isBook(path)`.
+| Call | Gives |
+| --- | --- |
+| `range(from, to)` | books started and finished, pages logged, days read, what's being read now |
+| `year(year)` | the summary behind the Stats tab |
+| `reading()`, `books()` | the books on the go, every book |
+| `open(path)`, `isBook(path)` | open a book's card, check a note |
 
 </details>
 
-## Commands
+### Network use
 
-Open the Library · Add a book · Log reading · Show this book on the shelf · Fill in missing book details · Update from e-reader (desktop) · Undo the last change.
+Only for look-up and covers. The words or ISBN you search go to
+[Open Library](https://openlibrary.org), and covers come from `covers.openlibrary.org`. Covers set as web
+addresses load from those addresses. Turn look-up off in the settings to stop the searches. No
+accounts, no telemetry.
 
-## Network use
+### Vault access
 
-Only when you search, or fill in details: the words or ISBN you typed go to [Open Library](https://openlibrary.org) (`openlibrary.org/search.json`, `openlibrary.org/isbn/…`), and a chosen cover is fetched from `covers.openlibrary.org`. Covers already set as web addresses are shown from those addresses. Turn look-up off in **Settings → Look-up and covers** and nothing goes online.
+It reads only the books folder, and writes only book notes and covers. The e-reader file is read only
+when you ask, from the path you give.
 
-## Vault access
+### Building
 
-The plugin reads only the books folder (and its subfolders), writes only book notes and covers (into the cover folder, or where Obsidian puts attachments), and reads the e-reader file only when you ask, from the path you give.
-
-## Installing
-
-Install it from this repository with [BRAT](https://github.com/TfTHacker/obsidian42-brat), or copy `main.js`, `manifest.json` and `styles.css` from the latest release into `<vault>/.obsidian/plugins/brewin-library/`, then turn on **Brewin Library** under **Settings → Community plugins**. Point **Settings → Where the books are** at the folder your book notes are in.
-
-## Building
-
-```
+```bash
 npm install
 npm test
 npm run build
 ```
+
+MIT licensed.
