@@ -136,7 +136,7 @@ export class FillModal extends Modal {
         const cov = row.createDiv({ cls: [C("cover"), C("row-cover")] });
         if (c.coverUrl) cov.createEl("img", { attr: { src: c.coverUrl.replace("-L.jpg", "-S.jpg"), alt: "", loading: "lazy" } });
         const mm = row.createDiv({ cls: C("row-main") });
-        mm.createDiv({ cls: C("row-title"), text: c.title + (c === best ? "  ✓ likely" : "") });
+        mm.createDiv({ cls: C("row-title"), text: c.title + (c === best ? " (likely)" : "") });
         mm.createDiv({ cls: C("muted"), text: [c.authors.join(", "), c.year ? String(c.year) : "", c.pages ? `${c.pages} pages` : "no page count", c.isbn ?? ""].filter(Boolean).join(" · ") });
         tappable(row, `Use ${c.title}`, () => void this.use(c));
       }
@@ -149,9 +149,9 @@ export class FillModal extends Modal {
       });
       return;
     }
-    button(foot, "Skip", { icon: "skip-forward" }).addEventListener("click", () => this.next());
+    button(foot, "Skip").addEventListener("click", () => this.next());
     if (this.queue.length - this.i > 1) {
-      button(foot, "Fill clear matches", { icon: "wand-2", label: "Fill the rest where the match is clear, one a second" }).addEventListener("click", () => {
+      button(foot, "Fill clear matches", { label: "Fill the rest where the match is clear, one a second" }).addEventListener("click", () => {
         this.auto = true;
         const best = this.found ? bestMatch(this.found, b.title, b.authors) : null;
         if (best) void this.use(best);

@@ -173,15 +173,18 @@ export class AddBookModal extends Modal {
     const pl = ownBox.createEl("datalist", { attr: { id: "brewin-library-places-add" } });
     for (const p of [...new Set(this.plugin.store.books().map((x) => x.place).filter((x): x is string => !!x))].sort()) pl.createEl("option").value = p;
 
+    for (const x of [title, authors, place]) x.parentElement?.addClass(C("is-wide"));
+    stWrap.addClass(C("is-wide"));
+    kinds.addClass(C("is-wide"));
     const foot = el.createDiv({ cls: C("foot") });
     if (s.lookupOn) {
-      button(foot, "Back", { icon: "arrow-left" }).addEventListener("click", () => {
+      button(foot, "Back").addEventListener("click", () => {
         this.picked = null;
         this.manual = false;
         this.draw();
       });
     }
-    const add = button(foot, "Add to the shelf", { cta: true, icon: "plus" });
+    const add = button(foot, "Add to the shelf", { cta: true });
     add.addEventListener("click", () => void (async () => {
       if (!title.value.trim()) return void new Notice("A book needs a title.");
       add.setAttr("disabled", "true");

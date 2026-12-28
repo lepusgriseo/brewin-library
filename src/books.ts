@@ -248,6 +248,12 @@ export function placeLabel(raw: string | null): string {
   return s.split("/").map((p) => p.trim()).filter(Boolean).join(" › ");
 }
 
+/** Books whose cover is still a web address. */
+export const onTheWeb = (books: Book[]): Book[] => books.filter((b) => !!b.cover && refTarget(b.cover)?.kind === "url");
+
+/** Finished books still waiting for a rating, by title. */
+export const unrated = (books: Book[]): Book[] => books.filter((b) => b.role === "read" && b.rating === null).sort((a, b) => sortTitle(a.title).localeCompare(sortTitle(b.title)));
+
 export const authorLine = (b: Book): string => b.authors.join(", ");
 
 /** The surname a shelf sorts by: the last word of the first author ("Le Guin" kept whole). */

@@ -83,7 +83,7 @@ export class LogModal extends Modal {
     };
     input.addEventListener("keydown", (e) => e.key === "Enter" && void save(false));
     const foot = el.createDiv({ cls: C("foot") });
-    button(foot, "Finished it", { icon: "check" }).addEventListener("click", () => void save(true));
+    button(foot, "Finished it").addEventListener("click", () => void save(true));
     button(foot, "Save", { cta: true }).addEventListener("click", () => void save(false));
     window.setTimeout(() => input.focus(), 50);
   }

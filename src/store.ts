@@ -35,6 +35,8 @@ export interface NewBook {
   bought?: string | null;
   price?: number | null;
   place?: string | null;
+  /** When it was finished: the book arrives read once, with that date. */
+  finished?: string | null;
 }
 
 /** Characters a file name can't have, on any platform Obsidian runs on. */
@@ -112,7 +114,7 @@ export class LibraryStore {
   }
 
   /** Changes one book's properties, then tells the views. Returns the note's path. */
-  async update(path: string, patch: BookPatch, label?: string): Promise<string> {
+  async update(path: string, patch: BookPatch, label?: string, group?: string): Promise<string> {
     const f = this.app.vault.getAbstractFileByPath(path);
     if (!(f instanceof TFile)) throw new Error(`No note at ${path}`);
     const before = await this.app.vault.read(f);
@@ -122,7 +124,7 @@ export class LibraryStore {
       after = { ...fm };
     });
     const title = this.book(path)?.title ?? f.basename;
-    this.undo.record({ path, before, after: await this.app.vault.read(f), label: label ?? changeLabel(title, Object.keys(patch)) }, Date.now());
+    this.undo.record({ path, before, after: await this.app.vault.read(f), label: label ?? changeLabel(title, Object.keys(patch)) }, Date.now(), group);
     this.written.set(path, after);
     this.notify();
     return path;
@@ -131,9 +133,10 @@ export class LibraryStore {
   /** Several books at once (an e-reader update): one step to undo. */
   async updateMany(changes: { path: string; patch: BookPatch }[], label: string): Promise<number> {
     let n = 0;
+    const group = `${label} ${Date.now()}`;
     for (const c of changes) {
       try {
-        await this.update(c.path, c.patch, label);
+        await this.update(c.path, c.patch, label, group);
         n++;
       } catch (e) {
         console.error("Brewin Library: couldn't update", c.path, e);
@@ -208,6 +211,7 @@ export class LibraryStore {
         bought: nb.bought ?? null,
         price: nb.price ?? null,
         place: nb.place ?? null,
+        ...(nb.finished ? { finished: nb.finished, timesRead: 1, yearsRead: [Number(nb.finished.slice(0, 4))] } : {}),
       },
       this.options,
     );
@@ -227,7 +231,8 @@ export class LibraryStore {
     const res = await requestUrl({ url, throw: true });
     const type = res.headers["content-type"] ?? res.headers["Content-Type"] ?? "";
     const ext = /png/.test(type) ? "png" : /webp/.test(type) ? "webp" : "jpg";
-    if (res.arrayBuffer.byteLength < 200) throw new Error("No cover there.");
+    // An error page is not a cover, whatever its size.
+    if (res.arrayBuffer.byteLength < 200 || /text|json|xml/.test(type)) throw new Error("No cover there.");
     const file = `${safeName(name).slice(0, 120)}.${ext}`;
     const dir = this.settings().coverFolder.trim();
     let target: string;

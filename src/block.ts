@@ -7,6 +7,8 @@ import { paceText, yearSummary } from "./stats";
 import { C, button, drawCover, progressBar, progressText, tappable } from "./ui";
 import { BookModal } from "./bookModal";
 import { LogModal } from "./logModal";
+import { drawReaderNews } from "./readerModal";
+import { drawStuck } from "./stuck";
 import { todayISO } from "./dates";
 
 export function renderBlock(el: HTMLElement, plugin: BrewinLibraryPlugin): void {
@@ -23,6 +25,7 @@ export function renderBlock(el: HTMLElement, plugin: BrewinLibraryPlugin): void 
   facts.createDiv({ cls: C("muted"), text: [paceText(y), `${books.length} in the library`, `${books.filter((b) => b.role === "unread").length} waiting`].filter(Boolean).join(" · ") });
   button(head, "Open the Library", { icon: "library" }).addEventListener("click", () => void plugin.openView());
   if (y.goal) progressBar(root, Math.min(100, (y.finished.length / y.goal) * 100));
+  drawReaderNews(root, plugin);
 
   const reading = books.filter((b) => b.role === "reading");
   for (const b of reading) {
@@ -35,6 +38,7 @@ export function renderBlock(el: HTMLElement, plugin: BrewinLibraryPlugin): void 
     progressBar(info, percentOf(b), false);
     info.createDiv({ cls: C("now-where"), text: progressText(b) });
     button(card, "Log", { icon: "bookmark-plus", cls: C("now-log"), label: `Log reading in ${b.title}` }).addEventListener("click", () => new LogModal(plugin.app, plugin, b.path).open());
+    drawStuck(card, b, plugin);
   }
   if (!reading.length) root.createDiv({ cls: C("muted"), text: "Nothing being read right now." });
 }

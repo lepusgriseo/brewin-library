@@ -17,7 +17,7 @@ edit it by hand, in Bases and in Dataview.
 - [**E-reader**](#e-reader): bring in what KOReader knows.
 - [**Brewin Inventory and Brewin Habits**](#brewin-inventory-and-brewin-habits): paper books among your
   things, and reading that ticks a habit.
-- **Undo** for every change the plugin makes.
+- **Undo** for every change the plugin makes, in the ⋯ at the top.
 
 ## Installing
 
@@ -42,12 +42,15 @@ Each section says what the feature is for. Open **More** for the details.
 ### The bookshelf
 
 Books stand as spines or face-out as covers. Tap one to pull it off the shelf.
+The button beside the search box changes how they stand, what each shelf is for and the order.
 
 <details><summary>More</summary>
 
 - Spines are thicker for more pages, and each title keeps its own colour.
 - Shelves by status, place, genre, author or the year you read them.
 - Order by author, title, most recent or rating.
+- **Select books**, in the ⋯ at the top, picks several books to set their place or status, or add a genre, in one undo step. Books
+  marked finished this way get no date.
 
 </details>
 
@@ -58,7 +61,11 @@ The books on the go sit at the top. **Log** takes the page you're on or a percen
 
 <details><summary>More</summary>
 
-Finishing a book records the date and the year, and adds one to its times read.
+Finishing a book records the date and the year, and adds one to its times read. The first log of a
+part-read book notes where it already was, so those pages don't count as read today.
+
+A book on Reading with nothing logged for four weeks is asked about: *Still reading?* Keep it, put it
+back, or stop. Set the number of weeks, or 0 to never ask, in the settings.
 
 </details>
 
@@ -80,7 +87,8 @@ Each status has a meaning, and the meaning decides what happens:
 ### Stats
 
 A yearly goal and how it's going, books finished and pages logged per month, genres, authors, average
-rating and days to finish.
+rating and days to finish. You can set next year's goal ahead of time, and **Rate your books** goes
+through the finished books that have no rating.
 
 ### Look-up
 
@@ -89,7 +97,8 @@ Find a book on Open Library, or fill in the page counts, ISBNs, years and covers
 <details><summary>More</summary>
 
 - *Fill in missing book details* goes one at a time, or does the clear matches by itself.
-- Covers can be saved into the vault, so they show offline.
+- Covers can be saved into the vault, so they show offline. **Save web covers** downloads the ones that
+  are still web addresses; undo puts the addresses back (the pictures stay).
 
 </details>
 
@@ -102,7 +111,10 @@ would change, book by book, before writing anything.
 
 - Books are matched by title, and by an author in common when both name one.
 - Reading more than 60 days old fills in the days read, but doesn't move a book to Reading.
-- Books that aren't in the Library can be added as e-books.
+- Books that aren't in the Library can be added as e-books (as read, if read to the end), or marked
+  *Not a book* and not shown again on that device.
+- A book read to 99% or more with no finished mark is offered as finished, unticked.
+- When the export is newer than your last update, the Library says so and offers **Update**.
 - The file's path is kept on each device, not in the synced settings.
 
 The export is a JSON file that any script can write:
@@ -159,7 +171,7 @@ the day.
 
 ## Settings
 
-Where the books are · Statuses · Reading goal · Look-up and covers · Lending · E-reader · Brewin
+Where the books are · Statuses · Reading goal · Look-up and covers · Still reading? · Lending · E-reader · Brewin
 Inventory · Brewin Habits
 
 ---
@@ -199,7 +211,8 @@ A note in the books folder is a book if it has the book tag (`#Book` by default)
 ### Commands
 
 Open the Library · Add a book · Log reading · Show this book on the shelf · Fill in missing book
-details · Update from e-reader (KOReader), on a computer · Undo the last change
+details · Rate your books · Save web covers into the vault · Update from e-reader (KOReader), on a
+computer · Undo the last change
 
 ### For your own notes
 
@@ -222,7 +235,7 @@ For scripts, `app.plugins.plugins["brewin-library"].api`:
 
 Only for look-up and covers. The words or ISBN you search go to
 [Open Library](https://openlibrary.org), and covers come from `covers.openlibrary.org`. Covers set as web
-addresses load from those addresses. Turn look-up off in the settings to stop the searches. No
+addresses load from those addresses, and *Save web covers* downloads them from there when you ask. Turn look-up off in the settings to stop the searches. No
 accounts, no telemetry.
 
 ### Vault access

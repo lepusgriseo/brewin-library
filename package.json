@@ -1,6 +1,6 @@
 {
   "name": "brewin-library",
-  "version": "1.0.0",
+  "version": "1.2.0",
   "description": "Track the books you read in Obsidian, on a bookshelf",
   "main": "main.js",
   "type": "module",
@@ -9,7 +9,12 @@
     "build": "tsc -noEmit -skipLibCheck && node esbuild.config.mjs production",
     "test": "node --import tsx --test tests/*.test.ts"
   },
-  "keywords": ["obsidian", "books", "reading", "bookshelf"],
+  "keywords": [
+    "obsidian",
+    "books",
+    "reading",
+    "bookshelf"
+  ],
   "author": "lepusalbus",
   "license": "MIT",
   "devDependencies": {

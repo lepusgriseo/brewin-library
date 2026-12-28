@@ -9,6 +9,7 @@ import { BookPatch, finish, gotBack, lend, logProgress, moveTo } from "./edits";
 import { ROLE_LABEL, roleOf } from "./statuses";
 import { C, button, chip, drawCover, progressBar, progressText, starInput } from "./ui";
 import { howLong, niceDate, todayISO } from "./dates";
+import { moreBtn } from "./bar";
 import { FillModal } from "./fillModal";
 import { cleanIsbn } from "./openLibrary";
 
@@ -79,13 +80,13 @@ export class BookModal extends Modal {
     }
     if (b.status && !s.statuses.some((x) => x.name.toLowerCase() === current)) path.createSpan({ cls: C("muted"), text: `“${b.status}” isn't one of your statuses (settings).` });
 
-    if (b.role === "reading") this.drawProgress(el, b);
+    // The one thing to do next sits at the foot of the window.
+    let act: (foot: HTMLElement) => void = () => undefined;
+    if (b.role === "reading") act = this.drawProgress(el, b);
     else if (b.role === "unread" || b.role === "stopped") {
-      const start = button(el, b.role === "stopped" ? "Pick it up again" : "Start reading", { icon: "book-open", cta: true, cls: C("wide-btn") });
-      start.addEventListener("click", () => void this.apply(moveTo(b, "reading", today, s.statuses)));
+      act = (foot) => button(foot, b.role === "stopped" ? "Pick it up again" : "Start reading", { cta: true }).addEventListener("click", () => void this.apply(moveTo(b, "reading", today, s.statuses)));
     } else if (b.role === "want") {
-      const got = button(el, "Got it", { icon: "shopping-bag", cls: C("wide-btn") });
-      got.addEventListener("click", () => void this.apply(moveTo(b, "unread", today, s.statuses)));
+      act = (foot) => button(foot, "Got it", { cta: true }).addEventListener("click", () => void this.apply(moveTo(b, "unread", today, s.statuses)));
     }
 
     // What you thought: stars and a few lines, once it's been read (or is being read).
@@ -108,19 +109,29 @@ export class BookModal extends Modal {
     this.drawEdit(el, b);
 
     const foot = el.createDiv({ cls: C("foot") });
-    button(foot, "Open note", { icon: "file-text" }).addEventListener("click", () => {
+    const openNote = () => {
       this.close();
       void this.app.workspace.openLinkText(b.path, "", "tab");
-    });
-    if (s.lookupOn) {
-      button(foot, "Look up details", { icon: "search" }).addEventListener("click", () => {
-        this.close();
-        new FillModal(this.app, this.plugin, [b.path]).open();
-      });
-    }
+    };
+    moreBtn(foot, `More for ${b.title}`, () => [
+      { title: "Open note", icon: "file-text", run: openNote },
+      ...(s.lookupOn
+        ? [{
+            title: "Look up details",
+            icon: "search",
+            run: () => {
+              this.close();
+              new FillModal(this.app, this.plugin, [b.path]).open();
+            },
+          }]
+        : []),
+    ], C("foot-more"));
+    act(foot);
+    if (b.role === "read") button(foot, "Open note").addEventListener("click", openNote);
   }
 
-  private drawProgress(el: HTMLElement, b: Book): void {
+  /** How far through, and what the foot of the window does with it. */
+  private drawProgress(el: HTMLElement, b: Book): (foot: HTMLElement) => void {
     const s = this.plugin.settings;
     const today = todayISO();
     const box = el.createDiv({ cls: [C("section"), C("progress-box")] });
@@ -132,18 +143,18 @@ export class BookModal extends Modal {
     const input = row.createEl("input", { cls: C("num-input"), attr: { type: "text", inputmode: "numeric", "aria-label": byPage ? "Page" : "Percent" } });
     input.value = String(byPage ? (b.page ?? "") : (b.progress ?? ""));
     row.createSpan({ text: byPage ? `of ${b.pages}` : "%" });
-    const save = button(row, "Save", { cta: true });
     const go = () => {
       const n = toNumber(input.value);
       if (n === null || n < 0) return void new Notice(byPage ? "A page number, please." : "A percentage, please.");
       void this.apply(logProgress(b, byPage ? { page: n } : { percent: n }, today, s.statuses), true);
     };
-    save.addEventListener("click", go);
     input.addEventListener("keydown", (e) => e.key === "Enter" && go());
     if (!byPage) box.createDiv({ cls: C("muted"), text: "Add the page count under Details to log by page." });
-    const done = button(box, "Finished it", { icon: "check", cls: C("wide-btn") });
-    done.addEventListener("click", () => void this.apply(finish(b, today, s.statuses), true));
     if (b.log.length) box.createDiv({ cls: C("muted"), text: `${b.log.length} day${b.log.length === 1 ? "" : "s"} logged, last ${niceDate(b.log.at(-1)!.date, today)}` });
+    return (foot) => {
+      button(foot, "Finished it").addEventListener("click", () => void this.apply(finish(b, today, s.statuses), true));
+      button(foot, byPage ? "Save page" : "Save progress", { cta: true }).addEventListener("click", go);
+    };
   }
 
   private drawLending(el: HTMLElement, b: Book): void {
@@ -212,7 +223,9 @@ export class BookModal extends Modal {
     const finished = field("Finished", b.finished ?? "");
     finished.type = "date";
 
-    const save = button(det, "Save details", { cta: true, cls: C("wide-btn") });
+    for (const x of [title, authors, cover, place]) x.parentElement?.addClass(C("is-wide"));
+    kinds.addClass(C("is-wide"));
+    const save = button(det, "Save details", { cls: C("wide-btn") });
     save.addEventListener("click", () => void (async () => {
       const list = (v: string) => v.split(",").map((x) => x.trim()).filter(Boolean);
       const isbnClean = isbn.value.trim() ? cleanIsbn(isbn.value) ?? isbn.value.trim() : null;
@@ -239,6 +252,7 @@ export class BookModal extends Modal {
       };
       for (const k of Object.keys(patch) as (keyof BookPatch)[]) if (JSON.stringify(patch[k] ?? null) === JSON.stringify(was[k] ?? null)) delete patch[k];
       const newTitle = title.value.trim();
+      if (newTitle && newTitle !== b.title) patch.title = newTitle;
       try {
         if (Object.keys(patch).length) await this.plugin.store.update(this.path, patch);
         const firstAuthor = (patch.authors ?? b.authors)[0];

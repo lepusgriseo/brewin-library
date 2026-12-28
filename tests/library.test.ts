@@ -2,9 +2,10 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { bookFromFrontmatter, isBook, parseLog, percentOf, placeLabel, splitName, sortAuthor, matches, stars } from "../src/books";
 import { DEFAULT_STATUSES, cleanStatuses, roleOf, statusFor } from "../src/statuses";
-import { applyPatch, finish, logProgress, moveTo, startReading, syncInventoryTag, WriteOptions, lend, gotBack } from "../src/edits";
+import { applyPatch, bulkPatch, finish, isStuck, logProgress, moveTo, startReading, syncInventoryTag, WriteOptions, lend, gotBack } from "../src/edits";
 import { pagesByDay, rangeSummary, yearSummary, paceText, dayOfYear } from "../src/stats";
 import { shelves, spine, sortBooks } from "../src/shelves";
+import { UndoStack } from "../src/undo";
 
 const S = DEFAULT_STATUSES;
 const opts: WriteOptions = { linkAuthors: true, bookTag: "Book", inventoryPrefix: "Inventory", inventoryCategory: "Books", statuses: S };
@@ -173,4 +174,46 @@ test("finishing a book logged by percent ends its log at 100%", () => {
   const p = finish(b, "2026-12-09", S);
   assert.deepEqual(p.log, [{ date: "2026-12-09", page: null, percent: 100 }]);
   assert.equal(p.progress, 100);
+});
+
+test("a title is only rewritten where the note has one", () => {
+  const has: Record<string, unknown> = { title: "Old", tags: ["Book"] };
+  applyPatch(has, { title: "New" }, opts);
+  assert.equal(has.title, "New");
+  const none: Record<string, unknown> = { tags: ["Book"] };
+  applyPatch(none, { title: "New" }, opts);
+  assert.ok(!("title" in none));
+});
+
+test("the first log of a part-read book keeps the earlier pages off today", () => {
+  const b = mk("P - A B", { author: "A B", status: "Reading", pages: 400, page: 250 });
+  const p = logProgress(b, { page: 270 }, "2026-12-09", S);
+  assert.deepEqual(p.log, [{ date: "2026-12-08", page: 250, percent: null }, { date: "2026-12-09", page: 270, percent: null }]);
+  assert.equal(pagesByDay({ ...b, log: p.log! }).get("2026-12-09"), 20);
+  assert.equal(logProgress({ ...b, started: "2026-11-01" }, { page: 270 }, "2026-12-09", S).log![0].date, "2026-11-01");
+  assert.equal(logProgress({ ...b, role: "read" }, { page: 30 }, "2026-12-09", S).log!.length, 1);
+});
+
+test("Still reading? after weeks with no log, snoozed by Keep", () => {
+  const b = mk("R - A B", { author: "A B", status: "Reading", started: "2026-10-01" });
+  assert.equal(isStuck(b, "2026-12-09", 4), true);
+  assert.equal(isStuck(b, "2026-10-20", 4), false);
+  assert.equal(isStuck(b, "2026-12-09", 4, "2026-12-01"), false);
+  assert.equal(isStuck(b, "2026-12-09", 0), false);
+  assert.equal(isStuck(mk("N - A B", { author: "A B", status: "Reading" }), "2026-12-09", 4), false);
+  assert.equal(isStuck({ ...b, role: "read" }, "2026-12-09", 4), false);
+});
+
+test("bulk changes: only what differs, finished without a date, one undo step", () => {
+  const b = mk("B - A B", { author: "A B", status: "To Read", place: "Study", genre: ["Fiction"] });
+  assert.equal(bulkPatch(b, { kind: "place", place: "Study" }, "2026-12-09", S), null);
+  assert.equal(bulkPatch(b, { kind: "genre", genre: "fiction" }, "2026-12-09", S), null);
+  assert.deepEqual(bulkPatch(b, { kind: "genre", genre: "Classic" }, "2026-12-09", S), { genres: ["Fiction", "Classic"] });
+  assert.deepEqual(bulkPatch(b, { kind: "status", status: "Read", role: "read" }, "2026-12-09", S), { status: "Read", timesRead: 1 });
+  const u = new UndoStack();
+  const e = (path: string) => ({ path, before: "a", after: "b", label: "x" });
+  u.record(e("1"), 0, "g");
+  u.record(e("2"), 60_000, "g");
+  u.record(e("3"), 60_001);
+  assert.equal(u.size, 2);
 });

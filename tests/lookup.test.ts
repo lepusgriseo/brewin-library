@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { bestMatch, cleanIsbn, matchScore, noteName, parseSearch, searchUrl, toIsbn13, withEdition } from "../src/openLibrary";
-import { matchBook, parseExport, plan, propose } from "../src/kindle";
+import { hideKey, matchBook, parseExport, plan, propose, readToEnd } from "../src/kindle";
 import { bookFromFrontmatter } from "../src/books";
 import { DEFAULT_STATUSES } from "../src/statuses";
 
@@ -108,4 +108,24 @@ test("nothing new: no proposal", () => {
   const b = mk("Second Foundation - Isaac Asimov", { author: ["Isaac Asimov"], status: "Read", finished: "2026-10-20", read: 1, "years read": ["2026"], rating: 4, digital: true });
   const { records } = parseExport(exportFile);
   assert.equal(propose(b, records[1], S), null);
+});
+
+test("read to the end with no finished mark: offered, not assumed", () => {
+  const { records } = parseExport({ books: [{ title: "Dune", authors: ["Frank Herbert"], percent: 99.5, last_read: "2026-12-05", days: [{ date: "2026-12-05", percent: 99.5 }] }] });
+  const b = mk("Dune - Frank Herbert", { author: "Frank Herbert", status: "Reading", pages: 400, digital: true });
+  const p = propose(b, records[0], S, "2026-12-09")!;
+  assert.equal(p.patch.status, undefined);
+  assert.equal(p.finish!.on, "2026-12-05");
+  assert.equal(p.finish!.patch.status, "Read");
+  assert.equal(p.finish!.patch.finished, "2026-12-05");
+  assert.equal(p.finish!.patch.page, 400);
+  assert.equal(propose({ ...b, role: "read" }, records[0], S, "2026-12-09")!.finish, null);
+});
+
+test("Not a book hides a record; only a full read counts as read", () => {
+  const { records } = parseExport({ books: [{ title: "An Article", percent: 100, last_read: "2026-12-05" }, { title: "Half", percent: 50 }] });
+  const s = plan(records, [], S, "2026-12-09", new Set([hideKey(records[0])]));
+  assert.deepEqual([s.unmatched.length, s.hidden], [1, 1]);
+  assert.equal(readToEnd(records[0]), "2026-12-05");
+  assert.equal(readToEnd(records[1]), null);
 });

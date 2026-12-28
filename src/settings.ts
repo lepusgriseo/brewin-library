@@ -1,4 +1,5 @@
 import { App, Notice, Platform, PluginSettingTab, SettingDefinition, SettingDefinitionItem, SettingDefinitionPage } from "obsidian";
+import { CoversModal } from "./coversModal";
 import { Defs, group, grouped, note, settingRow } from "./settingDefs";
 import { DEFAULT_STATUSES, ROLES, ROLE_LABEL, Role, StatusDef, cleanStatuses } from "./statuses";
 import type BrewinLibraryPlugin from "./main";
@@ -29,6 +30,8 @@ export interface LibrarySettings {
   habit: string;
   /** Lending: Lend and Got it back, and the Lent out shelf. */
   lendingOn: boolean;
+  /** Weeks without a log before a book on Reading is asked about; 0: never. */
+  stuckWeeks: number;
 }
 
 export const DEFAULT_SETTINGS: LibrarySettings = {
@@ -45,6 +48,7 @@ export const DEFAULT_SETTINGS: LibrarySettings = {
   saveCovers: true,
   habit: "Reading",
   lendingOn: true,
+  stuckWeeks: 4,
 };
 
 /** Per-device choices kept in Obsidian's local storage, not in the synced settings. */
@@ -53,6 +57,9 @@ export const LOCAL = {
   group: "brewin-library-group",
   sort: "brewin-library-sort",
   readerFile: "brewin-library-reader-file",
+  notBooks: "brewin-library-not-books",
+  readerApplied: "brewin-library-reader-applied",
+  kept: "brewin-library-kept",
 };
 
 export function cleanSettings(raw: unknown): LibrarySettings {
@@ -81,6 +88,7 @@ export function cleanSettings(raw: unknown): LibrarySettings {
     saveCovers: bool(r.saveCovers, D.saveCovers),
     habit: typeof r.habit === "string" ? r.habit.trim() : D.habit,
     lendingOn: bool(r.lendingOn, D.lendingOn),
+    stuckWeeks: typeof r.stuckWeeks === "number" && Number.isFinite(r.stuckWeeks) ? Math.max(0, Math.min(52, Math.round(r.stuckWeeks))) : D.stuckWeeks,
   };
 }
 
@@ -187,6 +195,18 @@ export class LibrarySettingTab extends PluginSettingTab {
       items: grouped(items),
     });
     const year = String(new Date().getFullYear());
+    const goalRow = (y: string, desc: string): SettingDefinition =>
+      settingRow(`Goal for ${y}`, desc, (row) =>
+        row.addText((t) => {
+          t.inputEl.setAttr("inputmode", "numeric");
+          t.setPlaceholder("0").setValue(s.goals[y] ? String(s.goals[y]) : "").onChange(async (v) => {
+            const n = Math.round(Number(v));
+            if (Number.isFinite(n) && n > 0) s.goals[y] = Math.min(1000, n);
+            else delete s.goals[y];
+            await this.save();
+          });
+        }),
+      );
 
     const general = [
       page("📁 Where the books are", "The folder and tag that make a note a book.", [
@@ -201,17 +221,8 @@ export class LibrarySettingTab extends PluginSettingTab {
         ...this.statusRows(),
       ], () => String(s.statuses.length)),
       page("🎯 Reading goal", "Books to finish this year.", [
-        settingRow(`Goal for ${year}`, "How many books you want to finish this year. 0: no goal.", (row) =>
-          row.addText((t) => {
-            t.inputEl.setAttr("inputmode", "numeric");
-            t.setPlaceholder("0").setValue(s.goals[year] ? String(s.goals[year]) : "").onChange(async (v) => {
-              const n = Math.round(Number(v));
-              if (Number.isFinite(n) && n > 0) s.goals[year] = Math.min(1000, n);
-              else delete s.goals[year];
-              await this.save();
-            });
-          }),
-        ),
+        goalRow(year, "How many books you want to finish this year. 0: no goal."),
+        ...(new Date().getMonth() === 11 ? [goalRow(String(Number(year) + 1), "Next year's, ready for January. 0: no goal.")] : []),
       ], () => (s.goals[year] ? String(s.goals[year]) : "None")),
     ];
 
@@ -221,6 +232,9 @@ export class LibrarySettingTab extends PluginSettingTab {
         this.toggle("Look books up", "Search Open Library when adding a book or filling in missing details.", () => s.lookupOn, (v) => (s.lookupOn = v), true),
         { ...this.toggle("Save covers in the vault", "Download a looked-up cover into the vault, so it shows offline. Off: the cover stays a web address.", () => s.saveCovers, (v) => (s.saveCovers = v), true), visible: () => s.lookupOn },
         { ...this.text("Cover folder", "Where saved covers go. Empty: where Obsidian puts attachments.", () => s.coverFolder, (v) => (s.coverFolder = v.trim()), "Books/Covers"), visible: () => s.lookupOn && s.saveCovers },
+        settingRow("Save web covers", "Download every cover that is still a web address into the vault, so it shows offline.", (row) =>
+          row.addButton((b) => b.setButtonText("Save covers").onClick(() => new CoversModal(this.app, this.plugin).open())),
+        ),
       ], () => (s.lookupOn ? "On" : "Off")),
       page("📦 Brewin Inventory", "Your paper books among the things you own.", [
         note("The books already use Inventory's property names (bought date, bought price, place, lent to, lent date). With a tag prefix here, every paper book you own also gets an Inventory tag, so it shows in Brewin Inventory. Add the books folder to Inventory's folders for it to find them. Without Inventory installed, nothing else changes."),
@@ -250,6 +264,19 @@ export class LibrarySettingTab extends PluginSettingTab {
               ], () => (this.plugin.readerFile() ? "Set" : "Not set")),
           ]
         : []),
+      page("❓ Still reading?", "Ask about books left on Reading.", [
+        settingRow("Weeks without a log", "A book on Reading with nothing logged for this long is asked about on its card: keep it, back to the unread shelf, or stopped. 0: never ask.", (row) =>
+          row.addText((t) => {
+            t.inputEl.setAttr("inputmode", "numeric");
+            t.setValue(String(s.stuckWeeks)).onChange(async (v) => {
+              const n = Math.round(Number(v));
+              if (!v.trim() || !Number.isFinite(n) || n < 0) return;
+              s.stuckWeeks = Math.min(52, n);
+              await this.save();
+            });
+          }),
+        ),
+      ], () => (s.stuckWeeks ? `${s.stuckWeeks} weeks` : "Off")),
       page("🤝 Lending", "Lent to whom and since when.", [
         this.toggle("Lending", "Lend and Got it back on each book, and the Lent out shelf. Off, the properties stay in the notes.", () => s.lendingOn, (v) => (s.lendingOn = v), true),
       ], () => (s.lendingOn ? "On" : "Off")),

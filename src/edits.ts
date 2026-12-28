@@ -79,6 +79,8 @@ export function applyPatch(fm: Record<string, unknown>, patch: BookPatch, o: Wri
     if (!field) continue;
     const v = patch[k];
     const existing = Object.keys(fm).find((x) => x.toLowerCase() === field);
+    // A title is only kept in step where the note already has one; otherwise the note's name says it.
+    if (k === "title" && existing === undefined) continue;
     // Emptying a property the note doesn't have would only add a blank key to it.
     if (isEmpty(v)) {
       if (existing !== undefined) fm[existing] = null;
@@ -151,11 +153,23 @@ export function logProgress(b: Book, at: { page?: number; percent?: number }, to
       entry = { date: today, page: null, percent: pct };
     }
   }
-  p.log = [...b.log.filter((e) => e.date !== today), entry];
+  p.log = [...baseline(b, entry, today), ...b.log.filter((e) => e.date !== today), entry];
   if (b.role !== "reading") Object.assign(p, startReading(b, today, statuses), { page: p.page, progress: p.progress });
   if (p.page === undefined) delete p.page;
   if (p.progress === undefined) delete p.progress;
   return p;
+}
+
+/**
+ * Before a book's first log entry, where it already was: dated when it was started (or yesterday),
+ * so the pages read before logging began don't count as read today.
+ */
+function baseline(b: Book, first: LogEntry, today: string): LogEntry[] {
+  if (b.log.length || b.role === "read") return [];
+  const date = b.started && b.started < today ? b.started : new Date(Date.parse(today) - 86400000).toISOString().slice(0, 10);
+  if (b.page !== null && b.page > 0 && first.page !== null && b.page <= first.page) return [{ date, page: b.page, percent: null }];
+  if (!b.pages && b.progress !== null && b.progress > 0 && first.percent !== null && b.progress <= first.percent) return [{ date, page: null, percent: b.progress }];
+  return [];
 }
 
 /** Finished: the read status, today (or `on`), one more read, its year, and the last page. */
@@ -191,6 +205,32 @@ export function moveTo(b: Book, role: Role, today: string, statuses: StatusDef[]
 
 export const lend = (to: string, today: string): BookPatch => ({ lentTo: to.trim(), lentDate: today });
 export const gotBack = (): BookPatch => ({ lentTo: null, lentDate: null });
+
+/** A change made to several books at once. */
+export type BulkChange = { kind: "place"; place: string } | { kind: "status"; status: string; role: Role } | { kind: "genre"; genre: string };
+
+/**
+ * What a bulk change writes to one book; null when it already has it. Books marked finished in bulk
+ * get no date (they weren't read today), so they don't count towards this year.
+ */
+export function bulkPatch(b: Book, c: BulkChange, today: string, statuses: StatusDef[]): BookPatch | null {
+  if (c.kind === "place") return b.place === c.place ? null : { place: c.place };
+  if (c.kind === "genre") return b.genres.some((g) => g.toLowerCase() === c.genre.toLowerCase()) ? null : { genres: [...b.genres, c.genre] };
+  if ((b.status ?? "").toLowerCase() === c.status.toLowerCase()) return null;
+  if (c.role === "read") return { status: c.status, ...(b.timesRead ? {} : { timesRead: 1 }) };
+  return { ...moveTo(b, c.role, today, statuses), status: c.status };
+}
+
+/**
+ * Whether to ask "Still reading?": on the Reading shelf, nothing logged (or since it was started) for
+ * `weeks` weeks, and not told to Keep within that time. A book with neither date is never asked about.
+ */
+export function isStuck(b: Book, today: string, weeks: number, keptOn: string | null = null): boolean {
+  if (weeks <= 0 || b.role !== "reading") return false;
+  const last = [b.log[b.log.length - 1]?.date, b.started, keptOn].filter((d): d is string => !!d).sort().pop();
+  if (!last || (!b.log.length && !b.started)) return false;
+  return (Date.parse(today) - Date.parse(last)) / 86400000 >= weeks * 7;
+}
 
 /** A label for the Undo button. */
 export function changeLabel(title: string, keys: string[]): string {

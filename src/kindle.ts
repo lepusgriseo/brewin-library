@@ -110,7 +110,12 @@ export interface Proposal {
   patch: BookPatch;
   /** What it changes, in words. */
   changes: string[];
+  /** Read (nearly) to the end but never marked finished on the reader: what finishing would write instead. Offered, never assumed. */
+  finish: { on: string; patch: BookPatch } | null;
 }
+
+/** From this percent a book with no finished mark is offered as finished. */
+export const NEARLY_DONE = 99;
 
 /** What a record changes about its book, or null when the note already says it all. */
 /** Reading this long ago (days) doesn't move a book onto the Reading shelf; its days are still logged. */
@@ -184,8 +189,20 @@ export function propose(book: Book, rec: ReaderRecord, statuses: StatusDef[], to
     patch.digital = true;
     if (changes.length) changes.push("e-book");
   }
-  if (!changes.length) return null;
-  return { book, record: rec, patch, changes };
+  let offer: Proposal["finish"] = null;
+  const on = rec.lastRead;
+  if ((rec.status === null || rec.status === "reading") && (rec.percent ?? 0) >= NEARLY_DONE && role !== "read" && on) {
+    const done: BookPatch = { ...patch, ...finish({ ...book, log }, on, statuses) };
+    delete done.progress;
+    if (book.pages) done.page = book.pages;
+    else done.progress = 100;
+    if (!book.started && rec.firstRead) done.started = rec.firstRead;
+    done.log ??= patch.log;
+    if (done.log === undefined) delete done.log;
+    offer = { on, patch: done };
+  }
+  if (!changes.length && !offer) return null;
+  return { book, record: rec, patch, changes, finish: offer };
 }
 
 const stale = (lastRead: string | null, today: string | null): boolean =>
@@ -197,17 +214,27 @@ export interface Sync {
   unmatched: ReaderRecord[];
   /** Matched, nothing new. */
   upToDate: number;
+  /** Records marked "Not a book". */
+  hidden: number;
 }
 
-export function plan(records: ReaderRecord[], books: Book[], statuses: StatusDef[], today: string | null = null): Sync {
+/** How a record is remembered as "Not a book". */
+export const hideKey = (rec: ReaderRecord): string => rec.title.trim().toLowerCase();
+
+/** Whether a record was read to the end: such a book is added as Read, with when. */
+export const readToEnd = (rec: ReaderRecord): string | null => (rec.status === "complete" || (rec.percent ?? 0) >= 100 ? (rec.finished ?? rec.lastRead) : null);
+
+export function plan(records: ReaderRecord[], books: Book[], statuses: StatusDef[], today: string | null = null, notBooks: ReadonlySet<string> = new Set()): Sync {
   const proposals: Proposal[] = [];
   const unmatched: ReaderRecord[] = [];
   let upToDate = 0;
+  let hidden = 0;
   const taken = new Set<string>();
   for (const rec of records) {
     const b = matchBook(rec, books);
     if (!b) {
-      if (rec.percent || rec.status || rec.minutes >= 5) unmatched.push(rec);
+      if (notBooks.has(hideKey(rec))) hidden++;
+      else if (rec.percent || rec.status || rec.minutes >= 5) unmatched.push(rec);
       continue;
     }
     if (taken.has(b.path)) continue;
@@ -217,5 +244,5 @@ export function plan(records: ReaderRecord[], books: Book[], statuses: StatusDef
     else upToDate++;
   }
   unmatched.sort((a, b) => (b.lastRead ?? "").localeCompare(a.lastRead ?? "") || a.title.localeCompare(b.title));
-  return { proposals, unmatched, upToDate };
+  return { proposals, unmatched, upToDate, hidden };
 }

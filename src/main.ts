@@ -6,6 +6,8 @@ import { AddBookModal } from "./addModal";
 import { BookModal } from "./bookModal";
 import { LogModal } from "./logModal";
 import { FillModal } from "./fillModal";
+import { RateModal } from "./rateModal";
+import { CoversModal } from "./coversModal";
 import { ReaderModal } from "./readerModal";
 import { renderBlock } from "./block";
 import { Book, percentOf } from "./books";
@@ -54,13 +56,14 @@ export default class BrewinLibraryPlugin extends Plugin {
       name: "Show this book on the shelf",
       checkCallback: (checking) => {
         const f = this.app.workspace.getActiveFile();
-        const b = f ? this.store.book(f.path) : null;
-        if (!f || !b || !this.store.inFolder(f.path)) return false;
+        if (!f || !this.api.isBook(f.path)) return false;
         if (!checking) new BookModal(this.app, this, f.path).open();
         return true;
       },
     });
     this.addCommand({ id: "fill", name: "Fill in missing book details", callback: () => new FillModal(this.app, this).open() });
+    this.addCommand({ id: "rate", name: "Rate your books", callback: () => new RateModal(this.app, this).open() });
+    this.addCommand({ id: "covers", name: "Save web covers into the vault", callback: () => new CoversModal(this.app, this).open() });
     if (Platform.isDesktopApp) {
       this.addCommand({ id: "reader", name: "Update from e-reader (KOReader)", callback: () => new ReaderModal(this.app, this).open() });
     }
@@ -100,6 +103,34 @@ export default class BrewinLibraryPlugin extends Plugin {
   }
   setReaderFile(path: string): void {
     this.app.saveLocalStorage(LOCAL.readerFile, path || null);
+  }
+
+  /** Per-device: when the export last applied here was written. */
+  readerApplied(): number {
+    const v = this.app.loadLocalStorage(LOCAL.readerApplied) as unknown;
+    return typeof v === "number" ? v : 0;
+  }
+  setReaderApplied(at: number): void {
+    this.app.saveLocalStorage(LOCAL.readerApplied, at);
+  }
+
+  /** Per-device: e-reader records marked "Not a book". */
+  notBooks(): string[] {
+    const v = this.app.loadLocalStorage(LOCAL.notBooks) as unknown;
+    return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [];
+  }
+  setNotBooks(keys: string[]): void {
+    this.app.saveLocalStorage(LOCAL.notBooks, keys.length ? keys : null);
+  }
+
+  /** Per-device: the day each book was last answered "Keep". */
+  kept(): Record<string, string> {
+    const v = this.app.loadLocalStorage(LOCAL.kept) as unknown;
+    return v && typeof v === "object" ? (v as Record<string, string>) : {};
+  }
+  keep(path: string): void {
+    this.app.saveLocalStorage(LOCAL.kept, { ...this.kept(), [path]: todayISO() });
+    this.store.notify();
   }
 
   /** Log reading: straight to the book when one is being read, else pick. */

@@ -2,9 +2,9 @@
 // status, place, genre, author or year), the books being read on top, and a Stats tab with the
 // year's goal and what was read when.
 
-import { ItemView, WorkspaceLeaf, debounce } from "obsidian";
+import { ItemView, Platform, WorkspaceLeaf, debounce } from "obsidian";
 import type BrewinLibraryPlugin from "./main";
-import { Book, authorLine, matches, money, ownsPaper, percentOf, stars } from "./books";
+import { Book, authorLine, matches, money, ownsPaper, percentOf, stars, unrated } from "./books";
 import { GROUP_LABEL, GroupBy, SORT_LABEL, SortBy, shelves } from "./shelves";
 import { paceText, yearSummary } from "./stats";
 import { LOCAL, Look } from "./settings";
@@ -12,6 +12,12 @@ import { C, button, chip, drawCover, drawSpine, iconButton, progressBar, progres
 import { BookModal } from "./bookModal";
 import { AddBookModal } from "./addModal";
 import { LogModal } from "./logModal";
+import { ReaderModal, drawReaderNews } from "./readerModal";
+import { FillModal } from "./fillModal";
+import { MoreItem, addBtn, iconBtn, moreBtn, viewBar } from "./bar";
+import { drawStuck } from "./stuck";
+import { BulkKind, BulkModal } from "./bulkModal";
+import { RateModal } from "./rateModal";
 import { monthShort, niceDate, todayISO } from "./dates";
 
 export const LIBRARY_VIEW = "brewin-library-view";
@@ -21,11 +27,13 @@ type Tab = "shelves" | "stats";
 export class LibraryView extends ItemView {
   private tab: Tab = "shelves";
   private query = "";
+  /** Picking books to change together; null when not. */
+  private picked: Set<string> | null = null;
   private year = new Date().getFullYear();
   private unsub: (() => void) | null = null;
   private bodyEl!: HTMLElement;
-  private headSub!: HTMLElement;
-  private undoBtn!: HTMLElement;
+  /** How the shelves are arranged: folded on a phone until asked for. */
+  private arranging = !Platform.isPhone;
   private refresh = debounce(() => this.render(), 120, true);
 
   constructor(leaf: WorkspaceLeaf, private plugin: BrewinLibraryPlugin) {
@@ -76,7 +84,8 @@ export class LibraryView extends ItemView {
     const scroll = root.scrollTop;
     root.empty();
     const books = this.plugin.store.books();
-    this.drawHead(root, books);
+    this.drawHead(root);
+    drawReaderNews(root, this.plugin);
     const tabs = root.createDiv({ cls: C("tabs") });
     tabs.setAttr("role", "tablist");
     for (const [t, label] of [["shelves", "Shelves"], ["stats", "Stats"]] as [Tab, string][]) {
@@ -94,19 +103,28 @@ export class LibraryView extends ItemView {
     root.scrollTop = scroll;
   }
 
-  private drawHead(root: HTMLElement, books: Book[]): void {
-    const head = root.createDiv({ cls: C("head") });
-    const titles = head.createDiv({ cls: C("titles") });
-    titles.createDiv({ cls: C("title"), text: "Library" });
-    const reading = books.filter((b) => b.role === "reading").length;
-    const read = books.filter((b) => b.role === "read").length;
-    this.headSub = titles.createDiv({ cls: C("sub"), text: `${books.length} book${books.length === 1 ? "" : "s"} · ${reading} reading · ${read} read` });
-    const undo = this.plugin.store.undoLabel();
-    this.undoBtn = iconButton(head, "undo-2", undo ? `Undo ${undo}` : "Nothing to undo");
-    this.undoBtn.toggleClass("is-disabled", !undo);
-    this.undoBtn.addEventListener("click", () => void this.plugin.undo());
-    const add = button(head, "Add a book", { icon: "plus", cta: true, cls: C("add-btn"), label: "Add a book" });
-    add.addEventListener("click", () => new AddBookModal(this.app, this.plugin).open());
+  private drawHead(root: HTMLElement): void {
+    const bar = viewBar(root, "Library");
+    moreBtn(bar, "More for the Library", () => {
+      const out: MoreItem[] = [];
+      const undo = this.plugin.store.undoLabel();
+      if (undo) out.push({ title: `Undo ${undo}`, icon: "undo-2", run: () => void this.plugin.undo() });
+      out.push({ title: "Log reading", icon: "bookmark-plus", run: () => this.plugin.logReading() });
+      out.push({
+        title: this.picked ? "Stop selecting" : "Select books",
+        icon: "check-square",
+        run: () => {
+          this.picked = this.picked ? null : new Set();
+          this.tab = "shelves";
+          this.render();
+        },
+      });
+      out.push({ title: "Rate your books", icon: "star", run: () => new RateModal(this.app, this.plugin).open() });
+      if (this.plugin.settings.lookupOn) out.push({ title: "Fill in missing details", icon: "wand-2", run: () => new FillModal(this.app, this.plugin).open() });
+      if (Platform.isDesktopApp) out.push({ title: "Update from e-reader", icon: "refresh-cw", run: () => new ReaderModal(this.app, this.plugin).open() });
+      return out;
+    });
+    addBtn(bar, "Add a book", () => new AddBookModal(this.app, this.plugin).open());
   }
 
   // ── Shelves ───────────────────────────────────────────────────────────────
@@ -127,6 +145,7 @@ export class LibraryView extends ItemView {
         info.createDiv({ cls: C("now-where"), text: progressText(b) + (b.log.length ? ` · last read ${niceDate(b.log.at(-1)!.date)}` : b.started ? ` · since ${niceDate(b.started)}` : "") });
         const log = button(card, "Log", { icon: "bookmark-plus", cls: C("now-log"), label: `Log reading in ${b.title}` });
         log.addEventListener("click", () => new LogModal(this.app, this.plugin, b.path).open());
+        drawStuck(card, b, this.plugin);
       }
     }
 
@@ -137,7 +156,12 @@ export class LibraryView extends ItemView {
       this.query = search.value;
       this.drawShelfList(list, all);
     });
-    const controls = body.createDiv({ cls: C("controls") });
+    const arrange = iconBtn(bar, "sliders-horizontal", "Arrange the shelves", () => {
+      this.arranging = !this.arranging;
+      this.render();
+    });
+    arrange.setAttr("aria-expanded", String(this.arranging));
+    const controls = body.createDiv({ cls: [C("controls"), ...(this.arranging ? [] : ["is-hidden"])] });
     const looks = controls.createDiv({ cls: C("seg") });
     looks.setAttr("role", "group");
     looks.setAttr("aria-label", "How books stand");
@@ -164,9 +188,50 @@ export class LibraryView extends ItemView {
     };
     sel("Shelves by", this.groupBy, GROUP_LABEL, LOCAL.group);
     sel("Order", this.sortBy, SORT_LABEL, LOCAL.sort);
+    if (this.picked) this.drawPickBar(body);
 
     const list = body.createDiv({ cls: C("shelves") });
     this.drawShelfList(list, all);
+  }
+
+  /** What to do with the picked books. */
+  private drawPickBar(body: HTMLElement): void {
+    const bar = body.createDiv({ cls: C("pick-bar") });
+    bar.createSpan({ cls: C("pick-count") });
+    for (const [kind, label] of [["place", "Place"], ["status", "Status"], ["genre", "Genre"]] as [BulkKind, string][]) {
+      button(bar, label, { cls: C("pick-act") }).addEventListener("click", () => {
+        if (!this.picked?.size) return;
+        new BulkModal(this.app, this.plugin, kind, [...this.picked], () => {
+          this.picked = null;
+          this.render();
+        }).open();
+      });
+    }
+    button(bar, "Cancel").addEventListener("click", () => {
+      this.picked = null;
+      this.render();
+    });
+    this.countPicked(bar);
+  }
+
+  private countPicked(bar: HTMLElement | null): void {
+    if (!bar || !this.picked) return;
+    const n = this.picked.size;
+    bar.querySelector(`.${C("pick-count")}`)?.setText(n ? `${n} selected` : "Tap books to select them");
+    bar.querySelectorAll(`.${C("pick-act")}`).forEach((b) => b.toggleAttribute("disabled", !n));
+  }
+
+  private togglePick(path: string): void {
+    if (!this.picked) return;
+    const on = !this.picked.has(path);
+    if (on) this.picked.add(path);
+    else this.picked.delete(path);
+    this.bodyEl.querySelectorAll<HTMLElement>("[data-path]").forEach((el) => {
+      if (el.dataset.path !== path) return;
+      el.toggleClass("is-picked", on);
+      el.setAttr("aria-pressed", String(on));
+    });
+    this.countPicked(this.bodyEl.querySelector<HTMLElement>(`.${C("pick-bar")}`));
   }
 
   private drawShelfList(list: HTMLElement, all: Book[]): void {
@@ -211,7 +276,12 @@ export class LibraryView extends ItemView {
             if (s.lendingOn && b.lentTo) slot.createDiv({ cls: C("face-lent"), text: `Lent to ${b.lentTo}` });
           }
           el.setAttr("title", label);
-          tappable(el, label, () => new BookModal(this.app, this.plugin, b.path).open());
+          el.dataset.path = b.path;
+          if (this.picked) {
+            el.toggleClass("is-picked", this.picked.has(b.path));
+            el.setAttr("aria-pressed", String(this.picked.has(b.path)));
+            tappable(el, label, () => this.togglePick(b.path));
+          } else tappable(el, label, () => new BookModal(this.app, this.plugin, b.path).open());
         }
       };
       // A closed shelf draws its books only when opened.
@@ -235,9 +305,10 @@ export class LibraryView extends ItemView {
     });
     nav.createDiv({ cls: C("year"), text: String(this.year) });
     const next = iconButton(nav, "chevron-right", "Next year");
-    next.toggleClass("is-disabled", this.year >= new Date().getFullYear());
+    const lastYear = new Date().getFullYear() + 1; // one ahead, to set its goal
+    next.toggleClass("is-disabled", this.year >= lastYear);
     next.addEventListener("click", () => {
-      if (this.year >= new Date().getFullYear()) return;
+      if (this.year >= lastYear) return;
       this.year++;
       this.render();
     });
@@ -251,9 +322,10 @@ export class LibraryView extends ItemView {
       progressBar(hero, Math.min(100, (y.finished.length / goal) * 100));
       hero.createDiv({ cls: C("muted"), text: `${paceText(y)}${this.year === Number(today.slice(0, 4)) && y.finished.length < goal ? ` · ${y.expected} expected by now` : ""}` });
     }
+    else if (this.year >= Number(today.slice(0, 4))) hero.createDiv({ cls: C("muted"), text: `No goal for ${this.year} yet.` });
     const set = hero.createDiv({ cls: C("goal-set") });
     set.createSpan({ text: "Goal" });
-    const input = set.createEl("input", { cls: C("goal-input"), attr: { type: "text", inputmode: "numeric", placeholder: "none", "aria-label": `Books to finish in ${this.year}` } });
+    const input = set.createEl("input", { cls: C("goal-input"), attr: { type: "text", inputmode: "numeric", placeholder: "–", "aria-label": `Books to finish in ${this.year}` } });
     input.value = goal ? String(goal) : "";
     input.addEventListener("change", () => {
       const n = Math.round(Number(input.value));
@@ -272,6 +344,13 @@ export class LibraryView extends ItemView {
     tile(y.readingDays ? String(y.readingDays) : "–", "days with reading");
     tile(y.avgRating !== null ? `${y.avgRating}★` : "–", y.rated ? `average of ${y.rated} rated` : "average rating");
     tile(y.avgDays !== null ? String(y.avgDays) : "–", "days to finish, on average");
+
+    const waiting = unrated(books).length;
+    if (waiting) {
+      const bar = body.createDiv({ cls: C("news") });
+      bar.createSpan({ text: `${waiting} finished book${waiting === 1 ? " has" : "s have"} no rating.` });
+      button(bar, "Rate your books", { icon: "star" }).addEventListener("click", () => new RateModal(this.app, this.plugin).open());
+    }
 
     this.barChart(body, `Books finished in ${this.year}`, y.perMonth, (n) => `${n} book${n === 1 ? "" : "s"}`, y.undated ? `${y.undated} more finished in ${this.year} without a date.` : "");
     this.barChart(body, `Pages logged in ${this.year}`, y.pagesPerMonth, (n) => `${n.toLocaleString("en-GB")} pages`, y.pagesLogged ? "" : "Pages come from what you log while reading.");

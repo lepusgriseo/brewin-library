@@ -17,6 +17,8 @@ export interface UndoEntry {
 export interface UndoStep {
   entries: UndoEntry[];
   at: number;
+  /** Writes named as one batch are one step however long apart they are. */
+  group?: string;
 }
 
 /** How close together writes must be to count as one action. */
@@ -26,10 +28,10 @@ const MAX_STEPS = 30;
 export class UndoStack {
   private steps: UndoStep[] = [];
 
-  record(entry: UndoEntry, now: number): void {
+  record(entry: UndoEntry, now: number, group?: string): void {
     if (entry.before === entry.after && !entry.fromPath) return;
     const top = this.steps[this.steps.length - 1];
-    if (top && now - top.at < STEP_GAP_MS) {
+    if (top && (group ? top.group === group : !top.group && now - top.at < STEP_GAP_MS)) {
       const same = top.entries.find((e) => e.path === entry.path || (entry.fromPath && e.path === entry.fromPath));
       if (same) {
         same.after = entry.after;
@@ -42,7 +44,7 @@ export class UndoStack {
       top.at = now;
       return;
     }
-    this.steps.push({ entries: [entry], at: now });
+    this.steps.push({ entries: [entry], at: now, ...(group ? { group } : {}) });
     if (this.steps.length > MAX_STEPS) this.steps.shift();
   }
 
